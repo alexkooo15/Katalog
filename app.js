@@ -120,14 +120,30 @@
   });
 
   function ensure(i) { if (i >= 0 && i < N && !built[i]) { built[i] = makePage(PAGES[i], hosts[i]); } }
-  function go(i) {
-    page = Math.max(0, Math.min(N - 1, i));
+  var drag = 0, animating = false;
+  function layout(anim) {
+    hosts.forEach(function (h, k) {
+      var off = k - page;
+      if (Math.abs(off) > 1) { h.style.display = 'none'; return; }
+      h.style.display = 'block';
+      h.style.transition = anim ? 'transform 0.34s cubic-bezier(.22,.8,.3,1)' : 'none';
+      h.style.transform = 'translate3d(' + (off * 814 + drag) + 'px,0,0)';
+    });
+  }
+  function go(i, fromSwipe) {
+    var np = Math.max(0, Math.min(N - 1, i));
+    page = np;
     ensure(page); ensure(page + 1); ensure(page - 1);
-    hosts.forEach(function (h, k) { h.style.display = k === page ? 'block' : 'none'; });
+    drag = 0;
+    layout(true);
     Array.prototype.forEach.call(dotsEl.children, function (d, k) { d.classList.toggle('on', k === page); });
     counter.textContent = (page + 1) + ' / ' + N;
     try { history.replaceState(null, '', '#' + (page + 1)); } catch (e) {}
   }
+  window.addEventListener('hashchange', function () {
+    var n = parseInt((location.hash || '').slice(1), 10);
+    if (!isNaN(n) && n - 1 !== page) go(n - 1);
+  });
   var lastW = 0, lastH = 0;
   function fit() {
     var vv = window.visualViewport;
@@ -144,12 +160,29 @@
     stage.style.width = Math.round(794 * s) + 'px';
     stage.style.height = Math.round(1123 * s) + 'px';
   }
-  var tx = null, ty = null;
-  document.addEventListener('touchstart', function (e) { var t = e.touches[0]; tx = t.clientX; ty = t.clientY; }, { passive: true });
+  var tx = null, ty = null, horiz = null, t0 = 0;
+  function scaleNow() { var m = /scale\(([^)]+)\)/.exec(frame.style.transform); return m ? parseFloat(m[1]) : 1; }
+  document.addEventListener('touchstart', function (e) {
+    if (e.touches.length !== 1) { tx = null; return; }
+    var t = e.touches[0]; tx = t.clientX; ty = t.clientY; horiz = null; t0 = Date.now();
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (tx == null) return;
+    var t = e.touches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+    if (horiz === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) horiz = Math.abs(dx) > Math.abs(dy);
+    if (!horiz) return;
+    e.preventDefault();
+    var d = dx / scaleNow();
+    if ((page === 0 && d > 0) || (page === N - 1 && d < 0)) d = d / 3;
+    drag = d; layout(false);
+  }, { passive: false });
   document.addEventListener('touchend', function (e) {
-    if (tx == null) return; var t = e.changedTouches[0];
-    var dx = t.clientX - tx, dy = t.clientY - ty; tx = null;
-    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(page + (dx < 0 ? 1 : -1));
+    if (tx == null) return;
+    var t = e.changedTouches[0], dx = t.clientX - tx; tx = null;
+    if (!horiz) { if (drag) { drag = 0; layout(true); } return; }
+    var fast = Math.abs(dx) > 30 && (Date.now() - t0) < 250;
+    if ((Math.abs(dx) > window.innerWidth * 0.18 || fast) && !((page === 0 && dx > 0) || (page === N - 1 && dx < 0))) go(page + (dx < 0 ? 1 : -1));
+    else { drag = 0; layout(true); }
   }, { passive: true });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'ArrowRight') go(page + 1);

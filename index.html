@@ -16,9 +16,9 @@
 html,body{margin:0;height:100%;background:#13213C;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{font-family:Inter,system-ui,-apple-system,sans-serif}
 #app{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
-#stage{position:relative;overflow:hidden;background:#fff}
-#frame{width:794px;height:1123px;transform-origin:top left}
-.page{width:794px;height:1123px}
+#stage{position:relative;overflow:hidden;background:#13213C}
+#frame{position:relative;width:794px;height:1123px;transform-origin:top left}
+.page{position:absolute;top:0;left:0;width:794px;height:1123px;will-change:transform;background:#fff}
 .nav{position:fixed;top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:50%;border:none;background:rgba(255,255,255,.14);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5}
 #prev{left:max(14px,env(safe-area-inset-left))}#next{right:max(14px,env(safe-area-inset-right))}
 #bar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:6px;z-index:5;pointer-events:none}#bar *{pointer-events:auto}
@@ -33,7 +33,7 @@ body{font-family:Inter,system-ui,-apple-system,sans-serif}
   <div id="stage"><div id="frame"></div></div>
   <div id="bar"><div id="dots" style="display:flex;gap:6px"></div><span id="counter"></span></div>
 </div>
-<script src="pages.js?v=a63868fa"></script>
-<script src="app.js?v=a63868fa"></script>
+<script src="pages.js?v=ddfd33d8"></script>
+<script src="app.js?v=ddfd33d8"></script>
 </body>
 </html>
