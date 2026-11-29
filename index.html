@@ -8,20 +8,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ZimaTec">
-<meta name="theme-color" content="#0E1626">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="icon" href="icon-192.png">
 <style>
-html,body{margin:0;height:100%;background:#0E1626;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#13213C;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{font-family:Inter,system-ui,-apple-system,sans-serif}
-#app{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
-#stage{position:relative;border-radius:6px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);background:#fff}
+#app{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+#stage{position:relative;overflow:hidden;background:#fff}
 #frame{width:794px;height:1123px;transform-origin:top left}
 .page{width:794px;height:1123px}
 .nav{position:fixed;top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:50%;border:none;background:rgba(255,255,255,.14);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5}
 #prev{left:max(14px,env(safe-area-inset-left))}#next{right:max(14px,env(safe-area-inset-right))}
-#bar{margin-top:12px;display:flex;align-items:center;gap:6px}
+#bar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:6px;z-index:5;pointer-events:none}#bar *{pointer-events:auto}
 .dot{width:8px;height:8px;padding:0;border:none;border-radius:4px;background:rgba(255,255,255,.3);cursor:pointer;transition:width .2s}
 .dot.on{width:22px;background:#3C9AD8}
 #counter{margin-left:10px;font-size:13px;font-weight:700;color:#8EC8F0}

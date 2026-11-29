@@ -135,9 +135,11 @@
     var h = Math.max(document.documentElement.clientHeight, vv ? vv.height : 0, window.innerHeight);
     if (w === lastW && h === lastH) return;
     lastW = w; lastH = h;
-    var side = 16, bottom = 40;
-    var s = Math.min((w - side) / 794, (h - bottom - 16) / 1123);
-    s = Math.max(0.2, s);
+    var s = w / 794;
+    var landscape = 1123 * s > h * 1.02;
+    if (landscape) s = h / 1123;
+    document.getElementById('app').style.justifyContent = landscape ? 'center' : 'flex-start';
+    document.body.style.background = landscape ? '#0E1626' : '#13213C';
     frame.style.transform = 'scale(' + s + ')';
     stage.style.width = Math.round(794 * s) + 'px';
     stage.style.height = Math.round(1123 * s) + 'px';
