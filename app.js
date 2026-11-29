@@ -168,6 +168,6 @@
   go(isNaN(start) ? 0 : start - 1);
 
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js').then(function (r) { r.update(); }).catch(function () {});
   }
 })();
