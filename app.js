@@ -102,48 +102,126 @@
     return inst;
   }
 
-  // ---------- Blätter-Ansicht ----------
+  // ---------- Blätter-Ansicht (Katalog-Umblättern) ----------
   var stage = document.getElementById('stage');
   var frame = document.getElementById('frame');
   var dotsEl = document.getElementById('dots');
   var counter = document.getElementById('counter');
-  var hosts = [], built = [], page = 0, N = PAGES.length;
+  var sheets = [], built = [], page = 0, N = PAGES.length, busy = false;
 
   PAGES.forEach(function (def, i) {
-    var h = document.createElement('div');
-    h.className = 'page'; h.setAttribute('aria-label', 'Seite ' + (i + 1));
-    frame.appendChild(h); hosts.push(h);
+    var sh = document.createElement('div'); sh.className = 'sheet';
+    var c = document.createElement('div'); c.className = 'content';
+    var sd = document.createElement('div'); sd.className = 'shade';
+    var gl = document.createElement('div'); gl.className = 'gloss';
+    sh.appendChild(c); sh.appendChild(sd); sh.appendChild(gl);
+    frame.appendChild(sh); sheets.push({ el: sh, content: c, shade: sd, gloss: gl });
     var d = document.createElement('button');
     d.type = 'button'; d.className = 'dot'; d.setAttribute('aria-label', 'Seite ' + (i + 1));
-    d.addEventListener('click', function () { go(i); });
+    d.addEventListener('click', function () { flipTo(i); });
     dotsEl.appendChild(d);
   });
 
-  function ensure(i) { if (i >= 0 && i < N && !built[i]) { built[i] = makePage(PAGES[i], hosts[i]); } }
-  var drag = 0, animating = false;
-  function layout(anim) {
-    hosts.forEach(function (h, k) {
-      var off = k - page;
-      if (Math.abs(off) > 1) { h.style.display = 'none'; return; }
-      h.style.display = 'block';
-      h.style.transition = anim ? 'transform 0.34s cubic-bezier(.22,.8,.3,1)' : 'none';
-      h.style.transform = 'translate3d(' + (off * 814 + drag) + 'px,0,0)';
-    });
-  }
-  function go(i, fromSwipe) {
-    var np = Math.max(0, Math.min(N - 1, i));
-    page = np;
-    ensure(page); ensure(page + 1); ensure(page - 1);
-    drag = 0;
-    layout(true);
+  function ensure(i) { if (i >= 0 && i < N && !built[i]) { built[i] = makePage(PAGES[i], sheets[i].content); } }
+  function setMeta() {
     Array.prototype.forEach.call(dotsEl.children, function (d, k) { d.classList.toggle('on', k === page); });
     counter.textContent = (page + 1) + ' / ' + N;
     try { history.replaceState(null, '', '#' + (page + 1)); } catch (e) {}
   }
+  function showOnly(list) {
+    sheets.forEach(function (s, k) {
+      var on = list.indexOf(k) >= 0;
+      s.el.style.display = on ? 'block' : 'none';
+      if (!on) { s.el.style.transform = 'none'; s.shade.style.opacity = 0; s.gloss.style.opacity = 0; }
+    });
+  }
+  function rest() {
+    showOnly([page]);
+    var s = sheets[page]; s.el.style.zIndex = 1; s.el.style.transform = 'none'; s.shade.style.opacity = 0; s.gloss.style.opacity = 0;
+  }
+  // p: 0..1 Fortschritt; from -> to
+  function render(from, to, p) {
+    ensure(from); ensure(to);
+    showOnly([from, to]);
+    var fwd = to > from;
+    var top = fwd ? sheets[from] : sheets[to];
+    var under = fwd ? sheets[to] : sheets[from];
+    var ang = fwd ? p * 180 : (1 - p) * 180;           // 0 = flach, 180 = umgeblättert
+    top.el.style.zIndex = 3; under.el.style.zIndex = 1;
+    under.el.style.transform = 'none';
+    top.el.style.transform = 'rotateY(' + (-ang) + 'deg)';
+    var lift = Math.sin(Math.min(ang, 90) * Math.PI / 180);
+    top.shade.style.opacity = 0;
+    top.gloss.style.opacity = (lift * 0.55).toFixed(3);
+    under.shade.style.opacity = ((1 - Math.min(ang, 90) / 90) * 0.35 + 0.0).toFixed(3);
+    under.gloss.style.opacity = 0;
+  }
+  function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function animate(from, to, p0, p1, ms, done) {
+    var t0 = performance.now();
+    function step(now) {
+      var t = Math.min(1, (now - t0) / ms), p = p0 + (p1 - p0) * ease(t);
+      render(from, to, p);
+      if (t < 1) requestAnimationFrame(step); else done();
+    }
+    requestAnimationFrame(step);
+  }
+  function flipTo(target, ms) {
+    target = Math.max(0, Math.min(N - 1, target));
+    if (busy || target === page) return;
+    busy = true;
+    var from = page;
+    animate(from, target, 0, 1, ms || 700, function () { page = target; busy = false; rest(); ensure(page + 1); ensure(page - 1); setMeta(); });
+  }
+  function go(i) { page = Math.max(0, Math.min(N - 1, i)); ensure(page); ensure(page + 1); ensure(page - 1); rest(); setMeta(); }
+
+  // Tippen auf interne Links (#n): Kasten kurz hervorheben, dann blättern
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    var n = parseInt(a.getAttribute('href').slice(1), 10);
+    if (isNaN(n)) return;
+    e.preventDefault();
+    a.classList.add('zt-pulse');
+    setTimeout(function () { a.classList.remove('zt-pulse'); flipTo(n - 1, 850); }, 380);
+  }, true);
   window.addEventListener('hashchange', function () {
     var n = parseInt((location.hash || '').slice(1), 10);
-    if (!isNaN(n) && n - 1 !== page) go(n - 1);
+    if (!isNaN(n) && n - 1 !== page && !busy) flipTo(n - 1);
   });
+
+  // Finger: Seite wird mitgenommen und umgeschlagen
+  var tx = null, ty = null, horiz = null, t0 = 0, dragTo = null, dragP = 0;
+  document.addEventListener('touchstart', function (e) {
+    if (busy || e.touches.length !== 1) { tx = null; return; }
+    var t = e.touches[0]; tx = t.clientX; ty = t.clientY; horiz = null; t0 = Date.now(); dragTo = null; dragP = 0;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (tx == null) return;
+    var t = e.touches[0], dx = t.clientX - tx, dy = t.clientY - ty;
+    if (horiz === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) horiz = Math.abs(dx) > Math.abs(dy);
+    if (!horiz) return;
+    e.preventDefault();
+    var to = dx < 0 ? page + 1 : page - 1;
+    if (to < 0 || to >= N) { return; }
+    dragTo = to;
+    var w = stage.getBoundingClientRect().width;
+    dragP = Math.max(0, Math.min(1, Math.abs(dx) / (w * 0.85)));
+    render(page, dragTo, dragP);
+  }, { passive: false });
+  document.addEventListener('touchend', function (e) {
+    if (tx == null) return;
+    tx = null;
+    if (!horiz || dragTo === null) return;
+    var fast = (Date.now() - t0) < 260 && dragP > 0.06;
+    var from = page, to = dragTo; busy = true;
+    if (dragP > 0.3 || fast) {
+      animate(from, to, dragP, 1, 420 * (1 - dragP) + 180, function () { page = to; busy = false; rest(); ensure(page + 1); ensure(page - 1); setMeta(); });
+    } else {
+      animate(from, to, dragP, 0, 260, function () { busy = false; rest(); });
+    }
+  }, { passive: true });
+
   var lastW = 0, lastH = 0;
   function fit() {
     var vv = window.visualViewport;
@@ -160,33 +238,9 @@
     stage.style.width = Math.round(794 * s) + 'px';
     stage.style.height = Math.round(1123 * s) + 'px';
   }
-  var tx = null, ty = null, horiz = null, t0 = 0;
-  function scaleNow() { var m = /scale\(([^)]+)\)/.exec(frame.style.transform); return m ? parseFloat(m[1]) : 1; }
-  document.addEventListener('touchstart', function (e) {
-    if (e.touches.length !== 1) { tx = null; return; }
-    var t = e.touches[0]; tx = t.clientX; ty = t.clientY; horiz = null; t0 = Date.now();
-  }, { passive: true });
-  document.addEventListener('touchmove', function (e) {
-    if (tx == null) return;
-    var t = e.touches[0], dx = t.clientX - tx, dy = t.clientY - ty;
-    if (horiz === null && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) horiz = Math.abs(dx) > Math.abs(dy);
-    if (!horiz) return;
-    e.preventDefault();
-    var d = dx / scaleNow();
-    if ((page === 0 && d > 0) || (page === N - 1 && d < 0)) d = d / 3;
-    drag = d; layout(false);
-  }, { passive: false });
-  document.addEventListener('touchend', function (e) {
-    if (tx == null) return;
-    var t = e.changedTouches[0], dx = t.clientX - tx; tx = null;
-    if (!horiz) { if (drag) { drag = 0; layout(true); } return; }
-    var fast = Math.abs(dx) > 30 && (Date.now() - t0) < 250;
-    if ((Math.abs(dx) > window.innerWidth * 0.18 || fast) && !((page === 0 && dx > 0) || (page === N - 1 && dx < 0))) go(page + (dx < 0 ? 1 : -1));
-    else { drag = 0; layout(true); }
-  }, { passive: true });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'ArrowRight') go(page + 1);
-    if (e.key === 'ArrowLeft') go(page - 1);
+    if (e.key === 'ArrowRight') flipTo(page + 1);
+    if (e.key === 'ArrowLeft') flipTo(page - 1);
   });
   function refit() { lastW = 0; fit(); setTimeout(function () { lastW = 0; fit(); }, 150); setTimeout(function () { lastW = 0; fit(); }, 600); }
   window.addEventListener('resize', refit);
