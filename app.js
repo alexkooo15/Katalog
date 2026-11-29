@@ -123,9 +123,12 @@
   });
 
   function ensure(i) { if (i >= 0 && i < N && !built[i]) { built[i] = makePage(PAGES[i], sheets[i].content); } }
+  function setDots(i) {
+    Array.prototype.forEach.call(dotsEl.children, function (d, k) { d.classList.toggle('on', k === i); });
+    counter.textContent = (i + 1) + ' / ' + N;
+  }
   function setMeta() {
-    Array.prototype.forEach.call(dotsEl.children, function (d, k) { d.classList.toggle('on', k === page); });
-    counter.textContent = (page + 1) + ' / ' + N;
+    setDots(page);
     try { history.replaceState(null, '', '#' + (page + 1)); } catch (e) {}
   }
   function showOnly(list) {
@@ -201,6 +204,7 @@
     if (busy || target === page) return;
     busy = true;
     var from = page;
+    setDots(target);
     animate(from, target, 0, 1, ms || 820, function () { page = target; busy = false; rest(); ensure(page + 1); ensure(page - 1); setMeta(); });
   }
   function go(i) { page = Math.max(0, Math.min(N - 1, i)); ensure(page); ensure(page + 1); ensure(page - 1); rest(); setMeta(); }
@@ -246,6 +250,7 @@
     var fast = (Date.now() - t0) < 260 && dragP > 0.06;
     var from = page, to = dragTo; busy = true;
     if (dragP > 0.3 || fast) {
+      setDots(to);
       animate(from, to, dragP, 1, 520 * (1 - dragP) + 220, function () { page = to; busy = false; rest(); ensure(page + 1); ensure(page - 1); setMeta(); });
     } else {
       animate(from, to, dragP, 0, 320, function () { busy = false; rest(); });

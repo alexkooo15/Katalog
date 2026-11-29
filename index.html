@@ -22,7 +22,7 @@ body{font-family:Inter,system-ui,-apple-system,sans-serif}
 .nav{position:fixed;top:50%;transform:translateY(-50%);width:56px;height:56px;border-radius:50%;border:none;background:rgba(255,255,255,.14);cursor:pointer;display:flex;align-items:center;justify-content:center;z-index:5}
 #prev{left:max(14px,env(safe-area-inset-left))}#next{right:max(14px,env(safe-area-inset-right))}
 #bar{position:fixed;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:6px;z-index:5;pointer-events:none}#bar *{pointer-events:auto}
-.dot{width:8px;height:8px;padding:0;border:none;border-radius:4px;background:rgba(255,255,255,.3);cursor:pointer;transition:width .2s}
+.dot{width:8px;height:8px;padding:0;border:none;border-radius:4px;background:rgba(255,255,255,.3);cursor:pointer;transition:width .35s ease,background .35s ease}
 .dot.on{width:22px;background:#3C9AD8}
 #counter{margin-left:10px;font-size:13px;font-weight:700;color:#8EC8F0}
 @media (max-width:900px){.nav{width:44px;height:44px;background:rgba(14,22,38,.55)}}
@@ -33,7 +33,7 @@ body{font-family:Inter,system-ui,-apple-system,sans-serif}
   <div id="stage"><div id="frame"></div></div>
   <div id="bar"><div id="dots" style="display:flex;gap:6px"></div><span id="counter"></span></div>
 </div>
-<script src="pages.js?v=469d90a0"></script>
-<script src="app.js?v=469d90a0"></script>
+<script src="pages.js?v=05562f27"></script>
+<script src="app.js?v=05562f27"></script>
 </body>
 </html>
