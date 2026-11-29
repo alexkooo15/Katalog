@@ -126,21 +126,22 @@
     hosts.forEach(function (h, k) { h.style.display = k === page ? 'block' : 'none'; });
     Array.prototype.forEach.call(dotsEl.children, function (d, k) { d.classList.toggle('on', k === page); });
     counter.textContent = (page + 1) + ' / ' + N;
-    document.getElementById('prev').style.opacity = page === 0 ? 0.25 : 1;
-    document.getElementById('next').style.opacity = page === N - 1 ? 0.25 : 1;
     try { history.replaceState(null, '', '#' + (page + 1)); } catch (e) {}
   }
+  var lastW = 0, lastH = 0;
   function fit() {
-    var w = window.innerWidth, h = window.innerHeight;
-    var side = w > 900 ? 150 : 24, bottom = 44;
+    var vv = window.visualViewport;
+    var w = Math.max(document.documentElement.clientWidth, vv ? vv.width : 0, window.innerWidth);
+    var h = Math.max(document.documentElement.clientHeight, vv ? vv.height : 0, window.innerHeight);
+    if (w === lastW && h === lastH) return;
+    lastW = w; lastH = h;
+    var side = 16, bottom = 40;
     var s = Math.min((w - side) / 794, (h - bottom - 16) / 1123);
     s = Math.max(0.2, s);
     frame.style.transform = 'scale(' + s + ')';
     stage.style.width = Math.round(794 * s) + 'px';
     stage.style.height = Math.round(1123 * s) + 'px';
   }
-  document.getElementById('prev').addEventListener('click', function () { go(page - 1); });
-  document.getElementById('next').addEventListener('click', function () { go(page + 1); });
   var tx = null, ty = null;
   document.addEventListener('touchstart', function (e) { var t = e.touches[0]; tx = t.clientX; ty = t.clientY; }, { passive: true });
   document.addEventListener('touchend', function (e) {
@@ -152,7 +153,14 @@
     if (e.key === 'ArrowRight') go(page + 1);
     if (e.key === 'ArrowLeft') go(page - 1);
   });
-  window.addEventListener('resize', fit);
+  function refit() { lastW = 0; fit(); setTimeout(function () { lastW = 0; fit(); }, 150); setTimeout(function () { lastW = 0; fit(); }, 600); }
+  window.addEventListener('resize', refit);
+  window.addEventListener('orientationchange', refit);
+  window.addEventListener('pageshow', refit);
+  window.addEventListener('focus', refit);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) refit(); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', refit);
+  setInterval(fit, 1000);
   fit();
   var start = parseInt((location.hash || '').slice(1), 10);
   go(isNaN(start) ? 0 : start - 1);
